@@ -91,7 +91,7 @@ func (this *ConnectionLogImpl) noDeviceSubscriptionStored(device string) (result
 	return
 }
 
-//returns devices that are in input but not subscribed to
+// returns devices that are in input but not subscribed to
 func (this *ConnectionLogImpl) filterByStoredDevices(devices []string) (result []string, err error) {
 	subscribed := map[string]bool{}
 	ctx, cancel := context.WithTimeout(context.Background(), Timeout)
