@@ -96,7 +96,7 @@ func publish(writer http.ResponseWriter, request *http.Request, config configura
 		}
 		if err != nil {
 			config.GetLogger().Error("unable to handle device ident event", "error", err, "device", device.Id, "service", service.Id, "device-local-id", device.LocalId, "service-local-id", service.LocalId, "topic", msg.Topic)
-			fmt.Fprintf(writer, `{"result": "ok"}`)
+			sendEventError(writer, config, err)
 			return
 		}
 		statistics.SourceReceiveHandled(msgSize, msg.Username)
@@ -105,4 +105,18 @@ func publish(writer http.ResponseWriter, request *http.Request, config configura
 	} else {
 		fmt.Fprintf(writer, `{"result": "ok"}`)
 	}
+}
+
+// sendEventError answers the broker for an event the connector could not hand
+// on. A message the platform cannot take, e.g. one that fails validation, is
+// accepted so the client does not send it again. A failed kafka write is
+// rejected instead: the event never reached the platform, and rejecting it is
+// what the broker did when the connector still exited on that error, without
+// ending the connection of every other client with it (SNRGY-4698).
+func sendEventError(writer http.ResponseWriter, config configuration.Config, err error) {
+	if errors.Is(err, platform_connector_lib.ErrKafkaProduce) {
+		sendError(writer, err.Error(), config.Debug)
+		return
+	}
+	fmt.Fprintf(writer, `{"result": "ok"}`)
 }
