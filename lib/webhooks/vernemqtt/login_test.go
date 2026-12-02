@@ -18,6 +18,7 @@ package vernemqtt
 
 import (
 	"bytes"
+	"encoding/json"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
@@ -36,6 +37,40 @@ func (connectionLogMock) Subscribe(string, string, string)   {}
 func (connectionLogMock) Unsubscribe(string, string, string) {}
 func (connectionLogMock) SetCleanSession(string, bool)       {}
 
+// runFailingLogin sends a login webhook for user alice while the auth
+// endpoint answers every token request with status and the given body, and
+// returns the handler's JSON log output.
+func runFailingLogin(t *testing.T, authMethod string, password string, status int, authBody string) string {
+	t.Helper()
+	auth := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(status)
+		_, _ = w.Write([]byte(authBody))
+	}))
+	defer auth.Close()
+
+	config := configuration.Config{
+		MqttAuthMethod:    authMethod,
+		AuthClientId:      "auth-client",
+		SecRemoteProtocol: "mqtt",
+	}
+	connector, err := platform_connector_lib.New(platform_connector_lib.Config{
+		AuthEndpoint: auth.URL,
+		AuthClientId: config.AuthClientId,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	logs := &bytes.Buffer{}
+	logger := slog.New(slog.NewJSONHandler(logs, &slog.HandlerOptions{Level: slog.LevelDebug}))
+
+	body := `{"peer_addr":"10.0.0.7","peer_port":41310,"mountpoint":"","client_id":"client-1","username":"alice","password":"` + password + `","clean_session":true}`
+	req := httptest.NewRequest(http.MethodPost, "/login", strings.NewReader(body))
+	rec := httptest.NewRecorder()
+	login(rec, req, config, connector, connectionLogMock{}, logger)
+	return logs.String()
+}
+
 func TestLoginDoesNotLogPassword(t *testing.T) {
 	const password = "test-secret-pw-4711"
 
@@ -44,34 +79,7 @@ func TestLoginDoesNotLogPassword(t *testing.T) {
 		"auth answers 500": http.StatusInternalServerError,
 	} {
 		t.Run(name, func(t *testing.T) {
-			auth := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-				w.WriteHeader(status)
-				_, _ = w.Write([]byte(`{"error":"invalid_grant"}`))
-			}))
-			defer auth.Close()
-
-			config := configuration.Config{
-				MqttAuthMethod:    "password",
-				AuthClientId:      "auth-client",
-				SecRemoteProtocol: "mqtt",
-			}
-			connector, err := platform_connector_lib.New(platform_connector_lib.Config{
-				AuthEndpoint: auth.URL,
-				AuthClientId: config.AuthClientId,
-			})
-			if err != nil {
-				t.Fatal(err)
-			}
-
-			logs := &bytes.Buffer{}
-			logger := slog.New(slog.NewJSONHandler(logs, &slog.HandlerOptions{Level: slog.LevelDebug}))
-
-			body := `{"peer_addr":"10.0.0.7","peer_port":41310,"mountpoint":"","client_id":"client-1","username":"alice","password":"` + password + `","clean_session":true}`
-			req := httptest.NewRequest(http.MethodPost, "/login", strings.NewReader(body))
-			rec := httptest.NewRecorder()
-			login(rec, req, config, connector, connectionLogMock{}, logger)
-
-			out := logs.String()
+			out := runFailingLogin(t, "password", password, status, `{"error":"invalid_grant"}`)
 			if !strings.Contains(out, "unable to get user token") {
 				t.Fatalf("failing login path not reached, log: %s", out)
 			}
@@ -82,6 +90,50 @@ func TestLoginDoesNotLogPassword(t *testing.T) {
 				if !strings.Contains(out, field) {
 					t.Errorf("expected %q in log output: %s", field, out)
 				}
+			}
+		})
+	}
+}
+
+// A client presenting wrong credentials is not a platform fault and must not
+// show up as ERROR in platform monitoring (SNRGY-4643). Only a failure of the
+// auth endpoint itself is logged as ERROR.
+func TestLoginLogLevel(t *testing.T) {
+	const invalidGrant = `{"error":"invalid_grant","error_description":"Invalid user credentials"}`
+
+	cases := []struct {
+		name       string
+		authMethod string
+		status     int
+		wantLevel  string
+	}{
+		{"rejected password login is logged at INFO", "password", http.StatusUnauthorized, "INFO"},
+		{"rejected certificate login is logged at INFO", "certificate", http.StatusBadRequest, "INFO"},
+		{"auth endpoint failure on password login is logged at ERROR", "password", http.StatusInternalServerError, "ERROR"},
+		{"auth endpoint failure on certificate login is logged at ERROR", "certificate", http.StatusInternalServerError, "ERROR"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			out := runFailingLogin(t, tc.authMethod, "wrong-pw", tc.status, invalidGrant)
+
+			var record map[string]any
+			for _, line := range strings.Split(strings.TrimSpace(out), "\n") {
+				var r map[string]any
+				if err := json.Unmarshal([]byte(line), &r); err != nil {
+					t.Fatalf("log line is not JSON: %q", line)
+				}
+				if r["msg"] == "unable to get user token" {
+					record = r
+				}
+			}
+			if record == nil {
+				t.Fatalf("failing login path not reached, log: %s", out)
+			}
+			if record["level"] != tc.wantLevel {
+				t.Errorf("level = %v, want %s; record: %v", record["level"], tc.wantLevel, record)
+			}
+			if errText, _ := record["error"].(string); strings.Contains(errText, "%!") {
+				t.Errorf("error field contains a broken format verb: %q", errText)
 			}
 		})
 	}
