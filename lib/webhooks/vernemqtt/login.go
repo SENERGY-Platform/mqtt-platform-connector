@@ -81,6 +81,7 @@ func login(writer http.ResponseWriter, request *http.Request, config configurati
 				logger.Error("unable to get user token", "error", err, "username", msg.Username, "clientId", msg.ClientId, "peerAddr", msg.PeerAddr, "peerPort", msg.PeerPort)
 			} else {
 				logger.Info("unable to get user token", "error", err, "username", msg.Username, "clientId", msg.ClientId, "peerAddr", msg.PeerAddr, "peerPort", msg.PeerPort)
+				countRejectedLogin(authenticationMethod, msg.Username)
 			}
 			sendError(writer, err.Error(), config.Debug)
 			return

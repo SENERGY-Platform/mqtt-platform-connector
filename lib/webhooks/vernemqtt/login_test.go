@@ -27,6 +27,7 @@ import (
 
 	"github.com/SENERGY-Platform/mqtt-platform-connector/lib/configuration"
 	platform_connector_lib "github.com/SENERGY-Platform/platform-connector-lib"
+	"github.com/prometheus/client_golang/prometheus/testutil"
 )
 
 type connectionLogMock struct{}
@@ -37,10 +38,10 @@ func (connectionLogMock) Subscribe(string, string, string)   {}
 func (connectionLogMock) Unsubscribe(string, string, string) {}
 func (connectionLogMock) SetCleanSession(string, bool)       {}
 
-// runFailingLogin sends a login webhook for user alice while the auth
+// runFailingLogin sends a login webhook for username while the auth
 // endpoint answers every token request with status and the given body, and
 // returns the handler's JSON log output.
-func runFailingLogin(t *testing.T, authMethod string, password string, status int, authBody string) string {
+func runFailingLogin(t *testing.T, authMethod string, username string, password string, status int, authBody string) string {
 	t.Helper()
 	auth := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(status)
@@ -64,7 +65,7 @@ func runFailingLogin(t *testing.T, authMethod string, password string, status in
 	logs := &bytes.Buffer{}
 	logger := slog.New(slog.NewJSONHandler(logs, &slog.HandlerOptions{Level: slog.LevelDebug}))
 
-	body := `{"peer_addr":"10.0.0.7","peer_port":41310,"mountpoint":"","client_id":"client-1","username":"alice","password":"` + password + `","clean_session":true}`
+	body := `{"peer_addr":"10.0.0.7","peer_port":41310,"mountpoint":"","client_id":"client-1","username":"` + username + `","password":"` + password + `","clean_session":true}`
 	req := httptest.NewRequest(http.MethodPost, "/login", strings.NewReader(body))
 	rec := httptest.NewRecorder()
 	login(rec, req, config, connector, connectionLogMock{}, logger)
@@ -79,7 +80,7 @@ func TestLoginDoesNotLogPassword(t *testing.T) {
 		"auth answers 500": http.StatusInternalServerError,
 	} {
 		t.Run(name, func(t *testing.T) {
-			out := runFailingLogin(t, "password", password, status, `{"error":"invalid_grant"}`)
+			out := runFailingLogin(t, "password", "alice", password, status, `{"error":"invalid_grant"}`)
 			if !strings.Contains(out, "unable to get user token") {
 				t.Fatalf("failing login path not reached, log: %s", out)
 			}
@@ -114,7 +115,7 @@ func TestLoginLogLevel(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			out := runFailingLogin(t, tc.authMethod, "wrong-pw", tc.status, invalidGrant)
+			out := runFailingLogin(t, tc.authMethod, "alice", "wrong-pw", tc.status, invalidGrant)
 
 			var record map[string]any
 			for _, line := range strings.Split(strings.TrimSpace(out), "\n") {
@@ -134,6 +135,38 @@ func TestLoginLogLevel(t *testing.T) {
 			}
 			if errText, _ := record["error"].(string); strings.Contains(errText, "%!") {
 				t.Errorf("error field contains a broken format verb: %q", errText)
+			}
+		})
+	}
+}
+
+// Rejected logins are counted per auth method and username, an empty username
+// standing for the anonymous logins of internet scanners (SNRGY-4725). A failure
+// of the auth endpoint is not a rejection.
+func TestLoginRejectedMetric(t *testing.T) {
+	const invalidGrant = `{"error":"invalid_grant","error_description":"Invalid user credentials"}`
+
+	cases := []struct {
+		name          string
+		authMethod    string
+		username      string
+		status        int
+		wantIncrement float64
+	}{
+		{"rejected anonymous login counts under an empty username", "password", "", http.StatusUnauthorized, 1},
+		{"rejected login counts under the username sent", "password", "alice", http.StatusUnauthorized, 1},
+		{"rejected certificate login counts under its own method", "certificate", "bob", http.StatusBadRequest, 1},
+		{"auth endpoint failure is not counted", "password", "carol", http.StatusInternalServerError, 0},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			counter := loginsRejected.WithLabelValues(tc.authMethod, tc.username)
+			before := testutil.ToFloat64(counter)
+
+			runFailingLogin(t, tc.authMethod, tc.username, "", tc.status, invalidGrant)
+
+			if got := testutil.ToFloat64(counter) - before; got != tc.wantIncrement {
+				t.Errorf("connector_login_rejected_total{auth_method=%q, username=%q} grew by %v, want %v", tc.authMethod, tc.username, got, tc.wantIncrement)
 			}
 		})
 	}
