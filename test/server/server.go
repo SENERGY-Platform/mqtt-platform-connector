@@ -32,6 +32,15 @@ func New(ctx context.Context, wg *sync.WaitGroup, defaults configuration.Config)
 	config.KafkaReplicationFactor = 1
 	config.InitTopics = true
 
+	// the login webhook knows no admin without client id and accepts the admin only with the client secret;
+	// the auth mock accepts any client credentials
+	if config.AuthClientId == "" {
+		config.AuthClientId = "test-connector-client"
+	}
+	if config.AuthClientSecret == "" {
+		config.AuthClientSecret = "test-connector-client-secret"
+	}
+
 	err = auth.Mock(&config, ctx)
 	if err != nil {
 		return config, "", err

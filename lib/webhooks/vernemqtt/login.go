@@ -17,6 +17,7 @@
 package vernemqtt
 
 import (
+	"crypto/subtle"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -58,7 +59,15 @@ func login(writer http.ResponseWriter, request *http.Request, config configurati
 		logger.Info("login", "action", "login", "peerAddr", msg.PeerAddr, "loginType", "pw", "username", msg.Username, "clientId", msg.ClientId, "cleanStart", msg.CleanStart, "cleanSession", msg.CleanSession)
 	}
 
-	if msg.Username != config.AuthClientId {
+	if isAdminLogin(config, msg.Username) {
+		// the client id is no secret, the admin has to present the client secret as password
+		if !isAdminPassword(config, msg.Password) {
+			logger.Info("refuse admin login: wrong password", "clientId", msg.ClientId, "peerAddr", msg.PeerAddr, "peerPort", msg.PeerPort)
+			countRejectedLogin(authenticationMethod, msg.Username)
+			sendError(writer, "access denied", config.Debug)
+			return
+		}
+	} else {
 		var token security.JwtToken
 		var err error
 
@@ -93,4 +102,15 @@ func login(writer http.ResponseWriter, request *http.Request, config configurati
 		connectionLog.SetCleanSession(msg.ClientId, msg.CleanSession || msg.CleanStart)
 	}
 	fmt.Fprintf(writer, `{"result": "ok"}`)
+}
+
+// isAdminLogin reports whether username names the connector's own client, which may publish and subscribe to
+// every topic. An empty AuthClientId names no admin, otherwise every login without username would be one.
+func isAdminLogin(config configuration.Config, username string) bool {
+	return config.AuthClientId != "" && username == config.AuthClientId
+}
+
+// isAdminPassword compares in constant time. An empty AuthClientSecret accepts no password.
+func isAdminPassword(config configuration.Config, password string) bool {
+	return config.AuthClientSecret != "" && subtle.ConstantTimeCompare([]byte(password), []byte(config.AuthClientSecret)) == 1
 }

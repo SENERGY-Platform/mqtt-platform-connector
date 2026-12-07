@@ -72,6 +72,104 @@ func runFailingLogin(t *testing.T, authMethod string, username string, password 
 	return logs.String()
 }
 
+// runLogin sends a login webhook while the auth endpoint rejects every token request, and returns the webhook
+// response and the handler's JSON log output.
+func runLogin(t *testing.T, config configuration.Config, username string, password string) (response string, logOutput string) {
+	t.Helper()
+	auth := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusUnauthorized)
+		_, _ = w.Write([]byte(`{"error":"invalid_grant","error_description":"Invalid user credentials"}`))
+	}))
+	defer auth.Close()
+
+	connector, err := platform_connector_lib.New(platform_connector_lib.Config{
+		AuthEndpoint:     auth.URL,
+		AuthClientId:     config.AuthClientId,
+		AuthClientSecret: config.AuthClientSecret,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	logs := &bytes.Buffer{}
+	logger := slog.New(slog.NewJSONHandler(logs, &slog.HandlerOptions{Level: slog.LevelDebug}))
+
+	msg, err := json.Marshal(LoginWebhookMsg{PeerAddr: "10.0.0.7", PeerPort: 41310, ClientId: "client-1", Username: username, Password: password, CleanSession: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	req := httptest.NewRequest(http.MethodPost, "/login", bytes.NewReader(msg))
+	rec := httptest.NewRecorder()
+	login(rec, req, config, connector, connectionLogMock{}, logger)
+	return rec.Body.String(), logs.String()
+}
+
+// The client id of the connector is no secret: a login with it as username has to present the client secret
+// (SNRGY-5207), regardless of the auth method.
+func TestAdminLogin(t *testing.T) {
+	const clientId = "connector-client"
+	const clientSecret = "test-client-secret-0815"
+
+	cases := []struct {
+		name         string
+		authMethod   string
+		clientId     string
+		clientSecret string
+		username     string
+		password     string
+		wantOk       bool
+	}{
+		{"client id with client secret is accepted", "password", clientId, clientSecret, clientId, clientSecret, true},
+		{"client id with client secret is accepted in certificate mode", "certificate", clientId, clientSecret, clientId, clientSecret, true},
+		{"client id with wrong password is refused", "password", clientId, clientSecret, clientId, "wrong-pw", false},
+		{"client id with wrong password is refused in certificate mode", "certificate", clientId, clientSecret, clientId, "wrong-pw", false},
+		{"client id without password is refused", "password", clientId, clientSecret, clientId, "", false},
+		{"client id with prefix of the secret is refused", "password", clientId, clientSecret, clientId, clientSecret[:5], false},
+		{"empty client secret accepts no password", "password", clientId, "", clientId, "", false},
+		{"empty client id names no admin", "password", "", "", "", "", false},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			config := configuration.Config{
+				MqttAuthMethod:    tc.authMethod,
+				AuthClientId:      tc.clientId,
+				AuthClientSecret:  tc.clientSecret,
+				SecRemoteProtocol: "mqtt",
+			}
+			response, logOutput := runLogin(t, config, tc.username, tc.password)
+
+			result := map[string]any{}
+			if err := json.Unmarshal([]byte(response), &result); err != nil {
+				t.Fatalf("response is not JSON: %q", response)
+			}
+			gotOk := result["result"] == "ok"
+			if gotOk != tc.wantOk {
+				t.Errorf("accepted = %v, want %v; response: %s", gotOk, tc.wantOk, response)
+			}
+			if tc.clientSecret != "" && strings.Contains(logOutput, tc.clientSecret) {
+				t.Errorf("client secret found in log output: %s", strings.ReplaceAll(logOutput, tc.clientSecret, "<SECRET>"))
+			}
+		})
+	}
+}
+
+func TestAdminLoginRefusalIsCounted(t *testing.T) {
+	config := configuration.Config{
+		MqttAuthMethod:    "password",
+		AuthClientId:      "connector-client-counted",
+		AuthClientSecret:  "test-client-secret-0815",
+		SecRemoteProtocol: "mqtt",
+	}
+	counter := loginsRejected.WithLabelValues("password", config.AuthClientId)
+	before := testutil.ToFloat64(counter)
+
+	runLogin(t, config, config.AuthClientId, "wrong-pw")
+
+	if got := testutil.ToFloat64(counter) - before; got != 1 {
+		t.Errorf("connector_login_rejected_total{auth_method=\"password\", username=%q} grew by %v, want 1", config.AuthClientId, got)
+	}
+}
+
 func TestLoginDoesNotLogPassword(t *testing.T) {
 	const password = "test-secret-pw-4711"
 
