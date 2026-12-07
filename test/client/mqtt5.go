@@ -92,6 +92,12 @@ func (this *Client) startMqtt5() (err error) {
 	return this.mqtt5.AwaitConnection(timeout)
 }
 
+func (this *Client) routeAllMqtt5(callback func(topic string, pl []byte)) {
+	this.mqtt5router.RegisterHandler("#", func(publish *paho.Publish) {
+		callback(publish.Topic, publish.Payload)
+	})
+}
+
 func (this *Client) SubscribeMqtt5(topic string, qos byte, callback func(topic string, pl []byte)) error {
 	this.mqtt5router.RegisterHandler(topic, func(publish *paho.Publish) {
 		callback(publish.Topic, publish.Payload)

@@ -92,6 +92,23 @@ func (this *Client) Unsubscribe(topic ...string) error {
 	return errors.New("unknown mqtt version")
 }
 
+// RouteAll passes every message the broker delivers to callback, without subscribing to anything. The paho
+// clients route a message to the callback of the matching filter only; a message on a topic the connector
+// rewrote, such as {deviceId}/... for a subscription without device id, matches none and would be dropped.
+func (this *Client) RouteAll(callback func(topic string, pl []byte)) error {
+	if this.mqttVersion == MQTT4 {
+		this.mqtt.AddRoute("#", func(_ paho.Client, message paho.Message) {
+			callback(message.Topic(), message.Payload())
+		})
+		return nil
+	}
+	if this.mqttVersion == MQTT5 {
+		this.routeAllMqtt5(callback)
+		return nil
+	}
+	return errors.New("unknown mqtt version")
+}
+
 type Subscription struct {
 	Topic   string
 	Handler paho.MessageHandler

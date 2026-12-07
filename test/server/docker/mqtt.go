@@ -146,7 +146,7 @@ func Vernemqtt(ctx context.Context, wg *sync.WaitGroup, connecorUrl string, cert
 			//vernemq 2.x dropped the accept_eula setting, so DOCKER_VERNEMQ_ACCEPT_EULA
 			//must not be passed: the entrypoint writes it into vernemq.conf and
 			//cuttlefish rejects the unknown variable, which exits the container
-			Image:      "ghcr.io/senergy-platform/vernemq:v2.1.2",
+			Image:      "ghcr.io/senergy-platform/vernemq:v2.2.2",
 			Tmpfs:      map[string]string{},
 			WaitingFor: wait.ForListeningPort("1883/tcp"),
 			//the tag is immutable, so a cached image is the same image; pulling it
