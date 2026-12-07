@@ -25,6 +25,24 @@ import (
 	platform_connector_lib "github.com/SENERGY-Platform/platform-connector-lib"
 )
 
+// withPrefix moves a topic into the namespace of a device, prefix being its id. publish, subscribe and
+// unsubscribe have to agree on this rewrite, otherwise an unsubscribe misses the subscription.
+func withPrefix(prefix string, topic string) string {
+	if !strings.HasSuffix(prefix, "/") {
+		prefix += "/"
+	}
+	if strings.HasPrefix(topic, prefix) {
+		return topic
+	}
+	return prefix + topic
+}
+
+// isM5Hook reports whether VerneMQ calls the webhook for an MQTT 5 hook such as auth_on_subscribe_m5. The m5
+// hooks share the endpoints of the MQTT 3/4 hooks, but read their results from modifiers.
+func isM5Hook(request *http.Request) bool {
+	return strings.HasSuffix(request.Header.Get("vernemq-hook"), "_m5")
+}
+
 func sendError(writer http.ResponseWriter, msg string, logging bool) {
 	if logging {
 		slog.Debug("send error", "msg", msg)
@@ -52,12 +70,7 @@ func sendIgnoreRedirect(writer http.ResponseWriter, topic string, base64Msg stri
 }
 
 func sendWithPrefixRedirect(writer http.ResponseWriter, prefix string, topic string, base64Msg string) {
-	if !strings.HasSuffix(prefix, "/") {
-		prefix += "/"
-	}
-	if !strings.HasPrefix(topic, prefix) {
-		topic = prefix + topic
-	}
+	topic = withPrefix(prefix, topic)
 	slog.Debug("send redirect", "topic", topic, "msg", base64Msg)
 	err := json.NewEncoder(writer).Encode(RedirectResponse{
 		Result: "ok",

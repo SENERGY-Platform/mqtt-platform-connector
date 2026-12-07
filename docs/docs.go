@@ -175,7 +175,7 @@ const docTemplate = `{
         },
         "/subscribe": {
             "post": {
-                "description": "checks auth for the subscription; SubscriptionResponse.Topics.Qos==128 signals rejected subscription; all responses are with code=200, differences in swagger doc are because of technical incompatibilities of the documentation format",
+                "description": "checks auth for the subscription and moves every topic into the namespace of its device; Topics.Qos==128 signals a rejected topic; for the hook auth_on_subscribe_m5 (header vernemq-hook) the topics are answered under modifiers (SubscribeWebhookResultM5), because VerneMQ reads them only there for MQTT 5; all responses are with code=200, differences in swagger doc are because of technical incompatibilities of the documentation format",
                 "consumes": [
                     "application/json"
                 ],
@@ -207,6 +207,12 @@ const docTemplate = `{
                             "$ref": "#/definitions/vernemqtt.SubscribeWebhookResult"
                         }
                     },
+                    "202": {
+                        "description": "Accepted",
+                        "schema": {
+                            "$ref": "#/definitions/vernemqtt.SubscribeWebhookResultM5"
+                        }
+                    },
                     "400": {
                         "description": "Bad Request",
                         "schema": {
@@ -218,7 +224,7 @@ const docTemplate = `{
         },
         "/unsubscribe": {
             "post": {
-                "description": "logs device as disconnected; all responses are with code=200, differences in swagger doc are because of technical incompatibilities of the documentation format",
+                "description": "logs device as disconnected and answers the topics as the subscribe webhook rewrote them into the namespace of their device, so that the unsubscribe hits the subscription; for the hook on_unsubscribe_m5 (header vernemq-hook) the topics are answered under modifiers (UnsubResponseM5); all responses are with code=200, differences in swagger doc are because of technical incompatibilities of the documentation format",
                 "consumes": [
                     "application/json"
                 ],
@@ -242,6 +248,12 @@ const docTemplate = `{
                         "description": "OK",
                         "schema": {
                             "$ref": "#/definitions/vernemqtt.UnsubResponse"
+                        }
+                    },
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/vernemqtt.UnsubResponseM5"
                         }
                     },
                     "400": {
@@ -379,6 +391,17 @@ const docTemplate = `{
                 }
             }
         },
+        "vernemqtt.SubscribeModifiersM5": {
+            "type": "object",
+            "properties": {
+                "topics": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/vernemqtt.WebhookmsgTopic"
+                    }
+                }
+            }
+        },
         "vernemqtt.SubscribeWebhookMsg": {
             "type": "object",
             "properties": {
@@ -410,6 +433,30 @@ const docTemplate = `{
                 }
             }
         },
+        "vernemqtt.SubscribeWebhookResultM5": {
+            "type": "object",
+            "properties": {
+                "modifiers": {
+                    "$ref": "#/definitions/vernemqtt.SubscribeModifiersM5"
+                },
+                "result": {
+                    "type": "string",
+                    "default": "ok",
+                    "example": "ok"
+                }
+            }
+        },
+        "vernemqtt.UnsubModifiersM5": {
+            "type": "object",
+            "properties": {
+                "topics": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                }
+            }
+        },
         "vernemqtt.UnsubResponse": {
             "type": "object",
             "properties": {
@@ -423,6 +470,19 @@ const docTemplate = `{
                     "items": {
                         "type": "string"
                     }
+                }
+            }
+        },
+        "vernemqtt.UnsubResponseM5": {
+            "type": "object",
+            "properties": {
+                "modifiers": {
+                    "$ref": "#/definitions/vernemqtt.UnsubModifiersM5"
+                },
+                "result": {
+                    "type": "string",
+                    "default": "ok",
+                    "example": "ok"
                 }
             }
         },
@@ -446,8 +506,19 @@ const docTemplate = `{
         "vernemqtt.WebhookmsgTopic": {
             "type": "object",
             "properties": {
+                "no_local": {
+                    "description": "subscription options of MQTT 5, sent with auth_on_subscribe_m5; returned unchanged, because VerneMQ\nresets options missing in the response to their defaults",
+                    "type": "boolean"
+                },
                 "qos": {
                     "type": "integer"
+                },
+                "rap": {
+                    "type": "boolean"
+                },
+                "retain_handling": {
+                    "type": "string",
+                    "example": "send_retain"
                 },
                 "topic": {
                     "type": "string"
