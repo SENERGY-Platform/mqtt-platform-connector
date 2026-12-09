@@ -20,10 +20,10 @@ import (
 	"github.com/julienschmidt/httprouter"
 )
 
-func Mock(ctx context.Context, config configuration.Config) (deviceManagerUrl string, deviceRepoUrl string, err error) {
+func Mock(ctx context.Context, config configuration.Config) (deviceRepoUrl string, err error) {
 	kafkaProducer, err := kafka.PrepareProducer(ctx, config.KafkaUrl, false, false, 1, 1, true)
 	if err != nil {
-		return "", "", err
+		return "", err
 	}
 	router, err := getRouter(&Controller{
 		mux:              sync.Mutex{},
@@ -35,7 +35,7 @@ func Mock(ctx context.Context, config configuration.Config) (deviceManagerUrl st
 		kafkaProducer:    kafkaProducer,
 	})
 	if err != nil {
-		return "", "", err
+		return "", err
 	}
 
 	server := &httptest.Server{
@@ -43,14 +43,14 @@ func Mock(ctx context.Context, config configuration.Config) (deviceManagerUrl st
 	}
 	server.Listener, err = net.Listen("tcp", ":")
 	if err != nil {
-		return "", "", err
+		return "", err
 	}
 	server.Start()
 	go func() {
 		<-ctx.Done()
 		server.Close()
 	}()
-	return server.URL, server.URL, nil
+	return server.URL, nil
 }
 
 type MockProducer struct {
@@ -72,7 +72,7 @@ func (this MockProducer) Log(logger *log.Logger) {}
 
 func (this MockProducer) Close() {}
 
-func MockWithoutKafka(ctx context.Context) (deviceManagerUrl string, deviceRepoUrl string, err error) {
+func MockWithoutKafka(ctx context.Context) (deviceRepoUrl string, err error) {
 	router, err := getRouter(&Controller{
 		mux:              sync.Mutex{},
 		devices:          map[string]model.Device{},
@@ -83,7 +83,7 @@ func MockWithoutKafka(ctx context.Context) (deviceManagerUrl string, deviceRepoU
 		kafkaProducer:    MockProducer{},
 	})
 	if err != nil {
-		return "", "", err
+		return "", err
 	}
 
 	server := &httptest.Server{
@@ -91,14 +91,14 @@ func MockWithoutKafka(ctx context.Context) (deviceManagerUrl string, deviceRepoU
 	}
 	server.Listener, err = net.Listen("tcp", ":")
 	if err != nil {
-		return "", "", err
+		return "", err
 	}
 	server.Start()
 	go func() {
 		<-ctx.Done()
 		server.Close()
 	}()
-	return server.URL, server.URL, nil
+	return server.URL, nil
 }
 
 func getRouter(controller *Controller) (router *httprouter.Router, err error) {

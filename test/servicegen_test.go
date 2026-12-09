@@ -30,7 +30,6 @@ func TestServiceGen(t *testing.T) {
 	defer server.Close()
 
 	config := configuration.Config{
-		DeviceManagerUrl:     server.URL,
 		DeviceRepoUrl:        server.URL,
 		PermissionsV2Url:     "",
 		LogLevel:             "info",
@@ -40,7 +39,6 @@ func TestServiceGen(t *testing.T) {
 
 	iotcache, err := iot.NewCache(
 		iot.New(
-			config.DeviceManagerUrl,
 			config.DeviceRepoUrl,
 			config.PermissionsV2Url,
 			config.GetLogger(),

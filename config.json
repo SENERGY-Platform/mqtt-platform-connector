@@ -19,7 +19,6 @@
     "kafka_group_name":"mqtt",
     "fatal_kafka_error":false,
     "protocol":"mqtt",
-    "device_manager_url":"http://device-manager.device-management:8080",
     "device_repo_url":"http://device-repository.device-management:8080",
     "auth_client_id":"",
     "auth_client_secret":"",

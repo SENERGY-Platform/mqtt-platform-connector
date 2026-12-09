@@ -68,7 +68,6 @@ func Start(basectx context.Context, config configuration.Config) (err error) {
 		KafkaGroupName:           config.KafkaGroupName,
 		FatalKafkaError:          config.FatalKafkaError,
 		Protocol:                 config.Protocol,
-		DeviceManagerUrl:         config.DeviceManagerUrl,
 		DeviceRepoUrl:            config.DeviceRepoUrl,
 		AuthClientId:             config.AuthClientId,
 		AuthClientSecret:         config.AuthClientSecret,

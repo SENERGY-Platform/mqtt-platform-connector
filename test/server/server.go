@@ -60,7 +60,7 @@ func New(ctx context.Context, wg *sync.WaitGroup, defaults configuration.Config)
 		return config, "", err
 	}
 
-	config.DeviceManagerUrl, config.DeviceRepoUrl, err = iot.Mock(ctx, config)
+	config.DeviceRepoUrl, err = iot.Mock(ctx, config)
 	if err != nil {
 		return config, "", err
 	}
@@ -99,11 +99,11 @@ func New(ctx context.Context, wg *sync.WaitGroup, defaults configuration.Config)
 	}
 
 	//transform local-address to address in docker container
-	deviceManagerUrlStruct := strings.Split(config.DeviceManagerUrl, ":")
-	deviceManagerUrl := "http://" + hostIp + ":" + deviceManagerUrlStruct[len(deviceManagerUrlStruct)-1]
-	log.Println("DEBUG: semantic url transformation:", config.DeviceManagerUrl, "-->", deviceManagerUrl)
+	deviceRepoUrlStruct := strings.Split(config.DeviceRepoUrl, ":")
+	deviceRepoUrl := "http://" + hostIp + ":" + deviceRepoUrlStruct[len(deviceRepoUrlStruct)-1]
+	log.Println("DEBUG: semantic url transformation:", config.DeviceRepoUrl, "-->", deviceRepoUrl)
 
-	err = docker.Tableworker(ctx, wg, config.PostgresHost, config.PostgresPort, config.PostgresUser, config.PostgresPw, config.PostgresDb, config.KafkaUrl, deviceManagerUrl)
+	err = docker.Tableworker(ctx, wg, config.PostgresHost, config.PostgresPort, config.PostgresUser, config.PostgresPw, config.PostgresDb, config.KafkaUrl, deviceRepoUrl)
 	if err != nil {
 		log.Println("ERROR:", err)
 		debug.PrintStack()

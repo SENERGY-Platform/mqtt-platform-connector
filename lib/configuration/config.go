@@ -40,8 +40,7 @@ type Config struct {
 	FatalKafkaError    bool   `json:"fatal_kafka_error"`
 	Protocol           string `json:"protocol"`
 
-	DeviceManagerUrl string `json:"device_manager_url"`
-	DeviceRepoUrl    string `json:"device_repo_url"`
+	DeviceRepoUrl string `json:"device_repo_url"`
 
 	AuthClientId             string  `json:"auth_client_id" config:"secret"`
 	AuthClientSecret         string  `json:"auth_client_secret" config:"secret"`

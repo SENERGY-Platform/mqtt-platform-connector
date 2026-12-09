@@ -39,12 +39,12 @@ const unknownLongDeviceIdExample = "urn:infai:ses:device:6bd07b75-d7cc-4a1a-88db
 func TestParse(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
-	deviceManagerUrl, deviceRepoUrl, err := iotmock.MockWithoutKafka(ctx)
+	deviceRepoUrl, err := iotmock.MockWithoutKafka(ctx)
 	if err != nil {
 		t.Error(err)
 		return
 	}
-	iotRepo := iot.New(deviceManagerUrl, deviceRepoUrl, "", slog.Default())
+	iotRepo := iot.New(deviceRepoUrl, "", slog.Default())
 	iotCache, err := iot.NewCache(iotRepo, 60, 60, 60, 2, 200*time.Millisecond)
 	if err != nil {
 		t.Error(err)
@@ -53,7 +53,7 @@ func TestParse(t *testing.T) {
 
 	topics := topic.New(iotCache, "")
 
-	t.Run("create device type", testCreateDeviceType(deviceManagerUrl, model.DeviceType{
+	t.Run("create device type", testCreateDeviceType(deviceRepoUrl, model.DeviceType{
 		Id:   "dt1",
 		Name: "dt1",
 		Services: []model.Service{
@@ -69,12 +69,12 @@ func TestParse(t *testing.T) {
 		},
 	}))
 
-	t.Run("create device", testCreateType(deviceManagerUrl, model.Device{
+	t.Run("create device", testCreateType(deviceRepoUrl, model.Device{
 		Id:           longDeviceIdExample,
 		DeviceTypeId: "dt1",
 	}))
 
-	t.Run("create device 2", testCreateType(deviceManagerUrl, model.Device{
+	t.Run("create device 2", testCreateType(deviceRepoUrl, model.Device{
 		Id:           longDeviceIdExample2,
 		DeviceTypeId: "dt1",
 	}))
@@ -136,7 +136,7 @@ func TestParse(t *testing.T) {
 
 }
 
-func testCreateType(deviceManagerUrl string, device model.Device) func(t *testing.T) {
+func testCreateType(deviceRepoUrl string, device model.Device) func(t *testing.T) {
 	return func(t *testing.T) {
 		b := new(bytes.Buffer)
 		err := json.NewEncoder(b).Encode(device)
@@ -149,7 +149,7 @@ func testCreateType(deviceManagerUrl string, device model.Device) func(t *testin
 		}
 		req, err := http.NewRequest(
 			"PUT",
-			deviceManagerUrl+"/devices/"+url.PathEscape(device.Id),
+			deviceRepoUrl+"/devices/"+url.PathEscape(device.Id),
 			b,
 		)
 		if err != nil {
@@ -172,7 +172,7 @@ func testCreateType(deviceManagerUrl string, device model.Device) func(t *testin
 	}
 }
 
-func testCreateDeviceType(deviceManagerUrl string, deviceType model.DeviceType) func(t *testing.T) {
+func testCreateDeviceType(deviceRepoUrl string, deviceType model.DeviceType) func(t *testing.T) {
 	return func(t *testing.T) {
 		b := new(bytes.Buffer)
 		err := json.NewEncoder(b).Encode(deviceType)
@@ -185,7 +185,7 @@ func testCreateDeviceType(deviceManagerUrl string, deviceType model.DeviceType) 
 		}
 		req, err := http.NewRequest(
 			"PUT",
-			deviceManagerUrl+"/device-types/"+url.PathEscape(deviceType.Id),
+			deviceRepoUrl+"/device-types/"+url.PathEscape(deviceType.Id),
 			b,
 		)
 		if err != nil {

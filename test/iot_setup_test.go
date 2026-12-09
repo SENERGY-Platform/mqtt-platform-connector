@@ -18,7 +18,7 @@ import (
 
 func createTestProtocol(t *testing.T, config configuration.Config) model.Protocol {
 	protocol := model.Protocol{}
-	err := helper.AdminJwt.PostJSON(config.DeviceManagerUrl+"/protocols", model.Protocol{
+	err := helper.AdminJwt.PostJSON(config.DeviceRepoUrl+"/protocols", model.Protocol{
 		Name:             config.Protocol,
 		Handler:          config.Protocol,
 		ProtocolSegments: []model.ProtocolSegment{{Name: "payload"}},
@@ -35,7 +35,7 @@ func createTestDeviceType(t *testing.T, config configuration.Config, protocol mo
 		t.Error("invalid protocol")
 		return model.DeviceType{}
 	}
-	err := helper.AdminJwt.PostJSON(config.DeviceManagerUrl+"/device-types", model.DeviceType{
+	err := helper.AdminJwt.PostJSON(config.DeviceRepoUrl+"/device-types", model.DeviceType{
 		Name: "testDeviceType",
 		Services: []model.Service{
 			{
@@ -100,7 +100,7 @@ func createTestDeviceTypeWithTextPayload(t *testing.T, config configuration.Conf
 		t.Error("invalid protocol")
 		return model.DeviceType{}
 	}
-	err := helper.AdminJwt.PostJSON(config.DeviceManagerUrl+"/device-types", model.DeviceType{
+	err := helper.AdminJwt.PostJSON(config.DeviceRepoUrl+"/device-types", model.DeviceType{
 		Name: "testDeviceType",
 		Services: []model.Service{
 			{
@@ -136,7 +136,7 @@ func createTestDevice(t *testing.T, config configuration.Config, dt model.Device
 		t.Error("invalid device-type")
 		return
 	}
-	err := helper.AdminJwt.PostJSON(config.DeviceManagerUrl+"/devices", model.Device{
+	err := helper.AdminJwt.PostJSON(config.DeviceRepoUrl+"/devices", model.Device{
 		Id:           deviceId,
 		LocalId:      deviceLocalId,
 		Name:         "test-device",
@@ -156,7 +156,7 @@ func createTestDeviceWithUserToken(t *testing.T, token string, config configurat
 		t.Error("invalid device-type")
 		return
 	}
-	err := security.JwtToken(token).PostJSON(config.DeviceManagerUrl+"/devices", model.Device{
+	err := security.JwtToken(token).PostJSON(config.DeviceRepoUrl+"/devices", model.Device{
 		Id:           deviceId,
 		LocalId:      deviceLocalId,
 		Name:         "test-device",
@@ -175,7 +175,7 @@ func checkDevice(t *testing.T, config configuration.Config, deviceLocalId string
 	client := http.Client{
 		Timeout: 5 * time.Second,
 	}
-	req, err := http.NewRequest("GET", config.DeviceManagerUrl+"/local-devices/"+url.PathEscape(deviceLocalId), nil)
+	req, err := http.NewRequest("GET", config.DeviceRepoUrl+"/local-devices/"+url.PathEscape(deviceLocalId), nil)
 	if err != nil {
 		t.Fatal(err)
 	}
