@@ -85,9 +85,10 @@ func Start(basectx context.Context, config configuration.Config) (err error) {
 		Debug:                    config.Debug,
 		SerializationFallback:    config.SerializationFallback,
 
-		Validate:                  config.Validate,
-		ValidateAllowMissingField: config.ValidateAllowMissingField,
-		ValidateAllowUnknownField: config.ValidateAllowUnknownField,
+		Validate:                       config.Validate,
+		ValidateAllowMissingField:      config.ValidateAllowMissingField,
+		ValidateAllowUnknownField:      config.ValidateAllowUnknownField,
+		ValidateAllowStructureWildcard: config.ValidateAllowStructureWildcard,
 
 		CharacteristicExpiration: config.DeviceExpiration,
 

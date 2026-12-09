@@ -78,6 +78,8 @@ type Config struct {
 	Validate                  bool `json:"validate"`
 	ValidateAllowUnknownField bool `json:"validate_allow_unknown_field"`
 	ValidateAllowMissingField bool `json:"validate_allow_missing_field"`
+	//accepts a structure with the placeholder "*" as sub content variable, which other platform components do not support
+	ValidateAllowStructureWildcard bool `json:"validate_allow_structure_wildcard"`
 
 	KafkaProducerSlowTimeoutSec int64 `json:"kafka_producer_slow_timeout_sec"`
 
