@@ -61,6 +61,17 @@ func TestHandleEnvironmentVarsSetsKafkaTopicSettings(t *testing.T) {
 	}
 }
 
+func TestHandleEnvironmentVarsSetsAuthAssertionKeys(t *testing.T) {
+	t.Setenv("AUTH_ASSERTION_KEYS", "test-assertion-keys-0815")
+
+	config := &Config{}
+	handleEnvironmentVars(config)
+
+	if config.AuthAssertionKeys != "test-assertion-keys-0815" {
+		t.Fatalf("auth assertion keys not applied: %q", config.AuthAssertionKeys)
+	}
+}
+
 func TestShippedConfigKeepsRunningOnKafkaErrors(t *testing.T) {
 	t.Setenv("FATAL_KAFKA_ERROR", "")
 	config, err := Load("../../config.json")

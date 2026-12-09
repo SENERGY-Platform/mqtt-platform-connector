@@ -74,6 +74,7 @@ func Start(basectx context.Context, config configuration.Config) (err error) {
 		AuthClientSecret:         config.AuthClientSecret,
 		AuthExpirationTimeBuffer: config.AuthExpirationTimeBuffer,
 		AuthEndpoint:             config.AuthEndpoint,
+		AuthAssertionKeys:        config.AuthAssertionKeys,
 		JwtPrivateKey:            config.JwtPrivateKey,
 		JwtExpiration:            config.JwtExpiration,
 		JwtIssuer:                config.JwtIssuer,

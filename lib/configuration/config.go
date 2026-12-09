@@ -47,6 +47,7 @@ type Config struct {
 	AuthClientSecret         string  `json:"auth_client_secret" config:"secret"`
 	AuthExpirationTimeBuffer float64 `json:"auth_expiration_time_buffer"`
 	AuthEndpoint             string  `json:"auth_endpoint"`
+	AuthAssertionKeys        string  `json:"auth_assertion_keys" config:"secret"`
 
 	JwtPrivateKey string `json:"jwt_private_key" config:"secret"`
 	JwtExpiration int64  `json:"jwt_expiration"`
