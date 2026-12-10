@@ -203,7 +203,7 @@ func CreateQueuedCommandHandler(ctx context.Context, config configuration.Config
 	for i := int64(0); i < config.CommandWorkerCount; i++ {
 		go func() {
 			for msg := range queue {
-				err := handler(msg.commandRequest, msg.requestMsg, msg.t)
+				err := handler(ctx, msg.commandRequest, msg.requestMsg, msg.t)
 				if err != nil {
 					config.GetLogger().Error("unable to handle command", "error", err)
 				}
@@ -214,7 +214,7 @@ func CreateQueuedCommandHandler(ctx context.Context, config configuration.Config
 		<-ctx.Done()
 		close(queue)
 	}()
-	return func(commandRequest model.ProtocolMsg, requestMsg platform_connector_lib.CommandRequestMsg, t time.Time) (err error) {
+	return func(_ context.Context, commandRequest model.ProtocolMsg, requestMsg platform_connector_lib.CommandRequestMsg, t time.Time) (err error) {
 		defer func() {
 			if r := recover(); r != nil {
 				err = errors.New(fmt.Sprint(r))
@@ -230,7 +230,7 @@ func CreateQueuedCommandHandler(ctx context.Context, config configuration.Config
 }
 
 func CreateCommandHandler(config configuration.Config, mqtt Mqtt) platform_connector_lib.AsyncCommandHandler {
-	return func(commandRequest model.ProtocolMsg, requestMsg platform_connector_lib.CommandRequestMsg, t time.Time) (err error) {
+	return func(_ context.Context, commandRequest model.ProtocolMsg, requestMsg platform_connector_lib.CommandRequestMsg, t time.Time) (err error) {
 		endpoint := ""
 		endpoint, err = topic.New(nil, config.ActuatorTopicPattern).Create(commandRequest.Metadata.Device.Id, commandRequest.Metadata.Service.LocalId)
 		if err != nil {
