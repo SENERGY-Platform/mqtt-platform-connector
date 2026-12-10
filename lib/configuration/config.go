@@ -134,6 +134,10 @@ type Config struct {
 
 	InitTopics bool `json:"init_topics"`
 
+	//WaitForClusterRouting is waited before the service starts, so that cluster routing and DNS can settle;
+	//a duration string like "5s". Empty or "-" starts at once.
+	WaitForClusterRouting string `json:"wait_for_cluster_routing"`
+
 	LogLevel string       `json:"log_level"`
 	logger   *slog.Logger `json:"-"`
 

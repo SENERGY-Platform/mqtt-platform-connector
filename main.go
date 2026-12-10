@@ -33,14 +33,21 @@ import (
 )
 
 func main() {
-	time.Sleep(5 * time.Second) //wait for routing tables in cluster
-
 	configLocation := flag.String("config", "config.json", "configuration file")
 	flag.Parse()
 
 	config, err := configuration.Load(*configLocation)
 	if err != nil {
 		log.Fatal(err)
+	}
+
+	if config.WaitForClusterRouting != "" && config.WaitForClusterRouting != "-" {
+		delay, err := time.ParseDuration(config.WaitForClusterRouting)
+		if err != nil {
+			log.Fatal("ERROR: invalid wait_for_cluster_routing ", err)
+		}
+		config.GetLogger().Info("wait for cluster routing", "delay", delay.String())
+		time.Sleep(delay)
 	}
 
 	ctx, cancel := context.WithCancel(context.Background())
