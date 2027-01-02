@@ -38,8 +38,8 @@ github.com/SENERGY-Platform/mgw-cloud-proxy/cert-manager/lib v0.0.4 h1:+0g0T8Z2n
 github.com/SENERGY-Platform/mgw-cloud-proxy/cert-manager/lib v0.0.4/go.mod h1:UPtGbiAOtGd78qgM0HZrtiKxcn3HebSV5QAZvHme998=
 github.com/SENERGY-Platform/models/go v0.0.0-20261210081758-236b35840102 h1:WhGu4TmQsL61hu/hGJFHC45V6u1FT7vekTthQiu5g44=
 github.com/SENERGY-Platform/models/go v0.0.0-20261210081758-236b35840102/go.mod h1:5B2cSnYKuAmeco4mJPhY5eVO+oMqXLmnl9wxh1G7e9E=
-github.com/SENERGY-Platform/permissions-v2 v1.3.1 h1:DqN5LNzDWOTJZwPnypHiWbO65TCa5Dyxtft10DZAg7Q=
-github.com/SENERGY-Platform/permissions-v2 v1.3.1/go.mod h1:i/ruzdPEBSDPAVnpL3StcND4uz/SfgMJlB6ugSrEj4E=
+github.com/SENERGY-Platform/permissions-v2 v1.3.4 h1:mUaYqtaybk6GaW+Xn3GoKm4pTrokDwJ1s1KknyH5Rt0=
+github.com/SENERGY-Platform/permissions-v2 v1.3.4/go.mod h1:9WDD9HhSZEL6xP1MsB7kL2u1VuDjN5M1or/i3T3Co1k=
 github.com/SENERGY-Platform/platform-connector-lib v0.0.0-20261210112444-c432a896444a h1:EX/WyOaD+TsG5huqk4X9E4KSTVpeQCxxSXKQKmfHttI=
 github.com/SENERGY-Platform/platform-connector-lib v0.0.0-20261210112444-c432a896444a/go.mod h1:gpekVy9rO47kmAHz/oE9YeIV0YRYqxeoBbh2tN1nSfk=
 github.com/SENERGY-Platform/service-commons v0.0.0-20261209082138-e19d6c29eeec h1:F8QpTHrZjPXNNQu6LqttZn3Lkw+exud00z8YiGmURH0=
@@ -414,8 +414,8 @@ go.opentelemetry.io/auto/sdk v1.2.2 h1:ErNn7NW2t1F9CFBLb9iyPMyLRbcEd07l5m/StCe9A
 go.opentelemetry.io/auto/sdk v1.2.2/go.mod h1:Ca3X8ec6gdTYjAirla//dnp05ECtQPfN4Ut74OJLVsQ=
 go.opentelemetry.io/contrib/instrumentation/github.com/gin-gonic/gin/otelgin v0.72.0 h1:Vgm7vrC26vvecffpDcy2UINqBvASUg5qkfZle3Yrkug=
 go.opentelemetry.io/contrib/instrumentation/github.com/gin-gonic/gin/otelgin v0.72.0/go.mod h1:zgCChxie/dA3qG7IgZGswax6voxkOR4+33msLT/RgNg=
-go.opentelemetry.io/contrib/instrumentation/go.mongodb.org/mongo-driver/mongo/otelmongo v0.72.0 h1:zEXY3qcgVr6VWTdn60g1nOA6Y1UtoZSHYbr87UBXHTs=
-go.opentelemetry.io/contrib/instrumentation/go.mongodb.org/mongo-driver/mongo/otelmongo v0.72.0/go.mod h1:eeCkscyOTVHbs44MoR7x++KQ8x8CFeEKqPs/2KeO62Q=
+go.opentelemetry.io/contrib/instrumentation/go.mongodb.org/mongo-driver/mongo/otelmongo v0.73.0 h1:QWrMWzR08cWYq+aJrb06AjKPTyVqV9e+ej9JBDiXZSY=
+go.opentelemetry.io/contrib/instrumentation/go.mongodb.org/mongo-driver/mongo/otelmongo v0.73.0/go.mod h1:6xZzllU7vpLu2ovWxGj3RQxosd5kuQUltq+hfLcoD+8=
 go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp v0.72.0 h1:LxwW/9ctSCv+QkE/cLR7M91ZIkXNMqJtEMi1vCw9U8s=
 go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp v0.72.0/go.mod h1:tOsftB4SslBwwErVEPaenU2RpThXWPIU8DoJHEC4dyw=
 go.opentelemetry.io/contrib/propagators/b3 v1.47.0 h1:vlKDmtjhe1R0d7kdov/+KVTKWOKeGLyohB+iXoDPRMQ=
@@ -473,8 +473,8 @@ golang.org/x/crypto v0.0.0-20210711020723-a769d52b0f97/go.mod h1:GvvjBRRGRdwPK5y
 golang.org/x/crypto v0.0.0-20210921155107-089bfa567519/go.mod h1:GvvjBRRGRdwPK5ydBHafDWAxML/pGHZbMvKqRZ5+Abc=
 golang.org/x/crypto v0.19.0/go.mod h1:Iy9bg/ha4yyC70EfRS8jz+B6ybOBKMaSxLj6P6oBDfU=
 golang.org/x/crypto v0.20.0/go.mod h1:Xwo95rrVNIoSMx9wa1JroENMToLWn3RNVrTBpLHgZPQ=
-golang.org/x/crypto v0.59.0 h1:xS2jhqYbzNrpvkWP2YTDf4TJwBy3ykR03i8vFDxEc7c=
-golang.org/x/crypto v0.59.0/go.mod h1:veDyUwATGs3c+vN3VfTbzViMGXeTBk3WyhBOkn+F/4U=
+golang.org/x/crypto v0.60.0 h1:ZZMKc4TJTB73XU6H3cfAlI5bOWTnn47DUwAop52Vv/I=
+golang.org/x/crypto v0.60.0/go.mod h1:NhOHI5RBk/SM9yMD4GtHS6kNo+dnvAWYDXffMinM6+U=
 golang.org/x/exp v0.0.0-20261128033645-f63ec7c7eed0 h1:hCuDbJvr2iO8wa4DdUepjd3reH0f4NjtIRpzq/Ef98Q=
 golang.org/x/exp v0.0.0-20261128033645-f63ec7c7eed0/go.mod h1:VuBSChp6hKKsNlZeim+zdYf6WqX/LiHrHn6IRHeBvM4=
 golang.org/x/lint v0.0.0-20190930215403-16217165b5de/go.mod h1:6SW0HCj/g11FgYtHlgUYUwCkIfeOF89ocIRzGO/8vkc=
